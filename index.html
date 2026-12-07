@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D NeerNilai (3D நீர்நிலை) | DRDA Kanniyakumari — Water Conservation Siting Tool (KKH-12)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+
+<header class="app-shell">
+  <div class="brand">
+    <button type="button" class="brand-mark" id="homeBtn" title="Back to catchment map" aria-label="Back to catchment map">←</button>
+    <div class="brand-copy"><strong>3D NeerNilai</strong><span>DRDA Kanniyakumari</span></div>
+    <button type="button" class="language-toggle" id="languageToggle" aria-label="Switch to English">தமிழ் / EN</button>
+  </div>
+  <nav class="stage-tabs" aria-label="Water conservation workflow">
+    <button type="button" class="stage-tab" data-stage="map" data-i18n="stageMap" aria-current="page">1. நீர்ப்பிடிப்பு தேர்வு</button>
+    <button type="button" class="stage-tab" data-stage="3d" data-i18n="stage3d">2. 3D இடத் தேர்வு</button>
+    <button type="button" class="stage-tab" data-stage="report" data-i18n="stageReport">3. நீர்ப்பிடிப்பு சுருக்கம்</button>
+  </nav>
+  <div class="quick-metrics" aria-label="Selected catchment metrics">
+    <span class="quick-coordinate"><span data-i18n="selectedCatchment">தேர்ந்த நீர்ப்பிடிப்பு</span><b id="quickCoords">8.18330°, 77.41190°</b></span>
+    <i class="metric-divider" aria-hidden="true"></i>
+    <span><span data-i18n="catchmentArea">நீர்ப்பிடிப்பு பரப்பு</span><b id="quickArea">–</b></span>
+    <i class="metric-divider" aria-hidden="true"></i>
+    <span><span data-i18n="gridResolution">Grid spacing</span><b id="quickResolution">– m/px</b></span>
+  </div>
+</header>
+
+<section id="stageMap">
+  <div id="map"></div>
+  <div class="searchWrap">
+    <input id="search" type="search" placeholder="கன்னியாகுமரி இடம் / நீர்ப்பிடிப்பைத் தேடு…" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
+    <ul id="searchHits" class="hidden"></ul>
+  </div>
+  <div id="mapActions">
+    <button type="button" id="drawBtn" aria-pressed="false"><span aria-hidden="true">⌖</span><span data-i18n="selectCatchment">நீர்ப்பிடிப்பு பகுதியைத் தேர்ந்தெடு</span></button>
+    <button type="button" id="qrOpenBtn"><span aria-hidden="true">▦</span><span data-i18n="qrButton">கள ஆய்வு QR</span></button>
+    <label class="basemap-picker" for="baseLayerSelect"><span aria-hidden="true">◈</span>
+      <select id="baseLayerSelect" aria-label="Basemap style">
+        <option value="satellite">Satellite</option>
+        <option value="terrain">Terrain</option>
+        <option value="light">Light</option>
+      </select>
+    </label>
+  </div>
+  <div id="drawHint" class="hidden" data-i18n="drawHint">வரைபடத்தில் சுமார் 1.5 km நீர்ப்பிடிப்பு சாளரத்தை வரையவும்</div>
+  <aside class="panel sidebar-panel" id="mapModal">
+    <div class="sidebar-head">
+      <p class="scorecard-kicker">3D NeerNilai · DRDA KKH-12</p>
+      <button type="button" id="sidebarToggle" class="icon-button" aria-expanded="true" aria-label="Collapse catchment panel" title="Collapse panel">−</button>
+    </div>
+    <div class="sidebar-content">
+    <h1 data-i18n="recommendedTop5">பரிந்துரைக்கப்படும் நீர்ப்பாதுகாப்பு அமைப்புகள் (முதல் 5)</h1>
+    <p class="sub" style="margin-top:4px"><span data-i18n="districtCatchment">கன்னியாகுமரி நீர்ப்பிடிப்பு</span> · <span id="catchmentName">Pazhayar River Basin – Nagercoil</span></p>
+    <p class="watershed-mode" role="status" data-i18n="pourPointMode">Pour-point watershed · ON</p>
+    <label for="watershedSelect" data-i18n="watershedLabel">நீர்ப்பிடிப்பு / வட்டார விரைவு தேர்வு</label>
+    <select id="watershedSelect">
+      <optgroup label="Kodayaru Basin" data-basin="kodayaru">
+        <option value="pechiparai">Pechiparai Foothills – Thiruvattar</option>
+        <option value="kodayar">Kodayar Upper Catchment – Kalkulam</option>
+        <option value="perunchani">Perunchani Dam Catchment – Kalkulam</option>
+        <option value="chittar">Chittar I &amp; II Catchment – Thiruvattar</option>
+        <option value="paralayar">Paralayar Catchment – Vilavancode</option>
+        <option value="kuzhithuraiyar">Kuzhithuraiyar Basin – Thengapattanam</option>
+      </optgroup>
+      <optgroup label="Palayaru Basin" data-basin="palayaru">
+        <option value="pazhayar" selected>Pazhayar River Basin – Nagercoil</option>
+        <option value="suchindram">Suchindram Tank Cascade – Agastheeswaram</option>
+        <option value="vembanur">Vembanur–Theroor Wetland System – Thovalai</option>
+        <option value="manakudy">Manakudy Coastal Estuary – Rajakkamangalam</option>
+      </optgroup>
+      <optgroup label="Valliyar Basin" data-basin="valliyar">
+        <option value="valliyar">Valliyar River Basin – Manavalakurichi</option>
+      </optgroup>
+      <optgroup label="Hanumannadi Basin" data-basin="hanumannadi">
+        <option value="hanumannadi">Hanumannadi Basin – Eastern Region</option>
+      </optgroup>
+    </select>
+    <ol id="siteList" class="site-card-list" aria-label="Top five recommended conservation structure sites">
+      <li class="site-empty" data-i18n="siteListEmpty">3D நீர்ப்பிடிப்பை உருவாக்கி பொருத்தமான இடங்களை வரிசைப்படுத்தவும்.</li>
+    </ol>
+    <h1 style="margin-top:12px" data-i18n="retentionSummary">நீர்ப்பிடிப்பு நீர் தேக்க சுருக்கம்</h1>
+    <div class="summary-grid">
+      <div class="summary-metric"><span data-i18n="harvestableRunoff">சேகரிக்கக்கூடிய மழைநீர்</span><b id="summaryRunoff">—</b></div>
+      <div class="summary-metric"><span data-i18n="averageSlope">சராசரி நிலச்சரிவு</span><b id="summarySlope">—°</b></div>
+      <div class="summary-metric"><span data-i18n="osmPonds">OSM குளங்கள் / நீர்த்தேக்கங்கள்</span><b id="summaryPonds">—</b></div>
+      <div class="summary-metric"><span data-i18n="osmCanals">OSM கால்வாய்கள்</span><b id="summaryCanals">—</b></div>
+    </div>
+    <p class="helper-note" id="summaryBreakdown">Run 3D analysis to populate.</p>
+    <section class="telemetry-card" aria-live="polite">
+      <h2 data-i18n="telemetryTitle">மண் &amp; பருவமழை நேரடி தகவல்</h2>
+      <div class="telemetry-grid">
+        <div class="telemetry-value"><span><i class="metric-icon water-icon" aria-hidden="true">💧</i><span data-i18n="soilMoisture">மண் ஈரப்பதம்</span></span><b id="soilMoistureValue">—</b></div>
+        <div class="telemetry-value"><span><i class="metric-icon water-icon" aria-hidden="true">🌧</i><span data-i18n="livePrecipitation">நேரடி மழைப்பொழிவு</span></span><b id="livePrecipValue">—</b></div>
+        <div class="telemetry-value"><span data-i18n="infiltrationRate">ஊடுருவல் மதிப்பீடு</span><b id="infiltrationValue">—</b></div>
+      </div>
+      <div class="soil-composition">
+        <div class="soil-bar" role="img" aria-label="Soil texture proportions">
+          <span id="sandSegment" class="soil-segment sand"></span>
+          <span id="siltSegment" class="soil-segment silt"></span>
+          <span id="claySegment" class="soil-segment clay"></span>
+        </div>
+        <div class="soil-legend">
+          <span><i class="legend-swatch sand"></i><span data-i18n="sandFraction">மணல்</span><b id="sandValue">—</b></span>
+          <span><i class="legend-swatch silt"></i><span data-i18n="siltFraction">வண்டல் மண்</span><b id="siltValue">—</b></span>
+          <span><i class="legend-swatch clay"></i><span data-i18n="clayFraction">களிமண்</span><b id="clayValue">—</b></span>
+        </div>
+      </div>
+      <div class="soil-series-badge">
+        <span class="soil-series-label"><span data-i18n="soilSeriesLabel">அதிகாரப்பூர்வ மண் தொடர்</span><small data-i18n="soilAtlasEdition">1998 மண் அட்லஸ்</small></span>
+        <b id="soilSeriesValue">—</b>
+      </div>
+      <div class="telemetry-grid soil-detail-grid">
+        <div class="telemetry-value"><span data-i18n="soilTextureLabel">மண் அமைப்பு</span><b id="soilTextureValue">—</b></div>
+        <div class="telemetry-value"><span data-i18n="soilPermeabilityLabel">ஊடுருவல் வகுப்பு</span><b id="soilPermeabilityValue">—</b></div>
+        <div class="telemetry-value"><span data-i18n="soilWaterHoldingLabel">நீர் தாங்கும் திறன்</span><b id="soilWaterHoldingValue">—</b></div>
+        <div class="telemetry-value"><span data-i18n="soilEffectiveDepthLabel">செயல்திறன் மண் ஆழம்</span><b id="soilEffectiveDepthValue">—</b></div>
+      </div>
+      <p class="telemetry-status" id="telemetryStatus" role="status">Open-Meteo / SoilGrids தகவலைப் பெறுகிறது…</p>
+    </section>
+    <div class="preset-label" data-i18n="rainfallScenario">மழைப்பொழிவு சூழல்</div>
+    <div class="rain-presets" aria-label="Rainfall scenario presets">
+      <button type="button" class="rain-preset" data-rainfall="5" aria-pressed="false"><span data-i18n="normalMonsoon">சாதாரண பருவமழை</span><b>5 cm</b></button>
+      <button type="button" class="rain-preset" data-rainfall="12" aria-pressed="true"><span data-i18n="heavyDownpour">10 ஆண்டு கனமழை</span><b>12 cm</b></button>
+      <button type="button" class="rain-preset" data-rainfall="25" aria-pressed="false"><span data-i18n="cycloneRain">புயல் / மேக வெடிப்பு</span><b>25 cm</b></button>
+    </div>
+    <div class="rain-control">
+      <label for="rainRange"><span data-i18n="customRainfall">தனிப்பயன் மழை அளவு</span><b><span id="rainLabel">12.0</span> cm</b></label>
+      <input id="rainRange" type="range" min="1" max="50" step="0.5" value="12">
+      <div class="rain-number-wrap">
+        <input id="rainNum" type="number" min="1" max="50" step="0.5" value="12" aria-label="சென்டிமீட்டரில் தனிப்பயன் மழை அளவு" data-i18n-aria-label="rainInputAria">
+        <span aria-hidden="true">cm</span>
+      </div>
+    </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="advisory-actions">
+        <button type="button" class="primary" id="simBtn" disabled data-i18n="launchLab">3D நீர்நிலை தளத்தைத் தொடங்கு</button>
+        <p id="simDisabledReason" class="helper-note hidden" data-i18n="selectCatchmentReason">Select a catchment area between 0.01 and 25 km².</p>
+        <button type="button" id="reportBtn" data-i18n="viewSummary">நீர்ப்பிடிப்பு சுருக்கத்தைப் பார்</button>
+      </div>
+      <p class="score-disclaimer" id="summaryNote" data-i18n="summaryNote">ஆரம்ப நிலை மதிப்பீடு; சேமிப்பு அளவு 30% ஓட்டக் குணகத்தைப் பயன்படுத்துகிறது, பொறியியல் வடிவமைப்பு அல்ல.</p>
+    </div>
+  </aside>
+  <div id="legacyAdvisoryData" aria-hidden="true">
+    <span id="mPlace">Pazhayar River Basin – Nagercoil</span><b id="mScore"></b><svg><circle id="scoreProgress"></circle></svg>
+    <span id="scoreSummary"></span><span id="scoreDetail"></span><span id="mElevation"></span><span id="mSlope"></span>
+    <span id="mWater"></span><span id="bufferStatus"></span><span id="civilMapDepth"></span><span id="civilMapPlinth"></span>
+    <span id="civilMapFill"></span><span id="civilMapTerrain"></span><span id="civilMapCost"></span>
+    <span id="civilMapFoundation"></span><span id="mapAccessStatus"></span><span id="mapRoadDepth"></span>
+    <span id="mapPlotDepth"></span><span id="mapRoadElevation"></span><span id="mapRoadCount"></span>
+  </div>
+</section>
+
+<section id="stage3d" class="hidden">
+  <div id="view"></div>
+  <div id="labels"></div>
+  <div class="panel" id="controls">
+    <button type="button" id="backBtn" data-i18n="backToMap">← வரைபடத்திற்குத் திரும்பு</button>
+    <h1 id="placeTitle">3D NeerNilai siting diorama</h1>
+    <p class="sub" id="placeSub">Filtered Copernicus GLO-30 terrain · OSM context · rainfall runoff</p>
+    <p id="osmStatus" class="sub" role="status" aria-live="polite">OSM Layers: Waiting</p>
+    <div class="access-audit" aria-live="polite">
+      <strong>Ingress / Access Road Audit</strong>
+      <span class="access-status" id="labAccessStatus">Awaiting terrain and feeder-road data…</span>
+      <div class="access-details">
+        <span>Avg. feeder-road water <b id="labRoadDepth">—</b></span>
+        <span>Plot avg. water <b id="labPlotDepth">—</b></span>
+      </div>
+      <div class="access-details"><span>Avg. road elevation <b id="labRoadElevation">—</b></span><span>Network <b id="labRoadCount">—</b></span></div>
+    </div>
+    <label><span data-i18n="rainfallLabel">மழைப்பொழிவு</span><b id="rainVal3">12.0 cm</b></label>
+    <input id="rain3" type="range" min="1" max="50" step="0.5" value="12">
+    <label for="reliefRange"><span data-i18n="verticalExaggeration">செங்குத்து மிகைப்படுத்தல்</span><b><span id="reliefValue">4.0</span>×</b></label>
+    <input id="reliefRange" type="range" min="1" max="8" step="0.1" value="4">
+    <div id="viewBtns">
+      <button type="button" id="isoBtn">Isometric</button>
+      <button type="button" id="orbitBtn">Auto-orbit</button>
+    </div>
+    <div class="legend" aria-label="Road water-depth legend">
+      <span><i class="road-wet"></i>Access roads · passable / &gt;15 cm submerged</span>
+    </div>
+    <p class="sub" style="margin:8px 0 0">Indicative siting analysis · not a surveyed engineering design</p>
+    <button type="button" id="qrOpenBtn3d" style="width:100%;margin-top:8px" data-i18n="qrButton">கள ஆய்வு QR</button>
+    <button type="button" class="primary" id="exportDossierBtn" style="width:100%;margin-top:12px" data-i18n="exportPdf">நீர்வளத் திட்ட அறிக்கை (PDF)</button>
+    <button type="button" class="primary" id="exportBtn">Export Video (MP4)</button>
+    <div class="stats">
+      <div><b id="sAir">0</b>falling</div>
+      <div><b id="sRoll">0</b>flowing</div>
+      <div><b id="sPool">0</b>pooled</div>
+    </div>
+    <div class="stats" style="grid-template-columns:1fr 1fr">
+      <div><b id="sFlood">0</b>inundated</div>
+      <div><b id="sSafe">0</b>safe</div>
+    </div>
+  </div>
+  <div class="panel" id="card">
+    <h1 style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600" data-i18n="siteInspectionTitle">இட ஆய்வு</h1>
+    <p id="hint" class="sub">Select a numbered recommendation marker or list card to inspect its location.</p>
+    <div id="siteInspection" class="hidden site-detail" aria-live="polite">
+      <div class="row"><span data-i18n="siteStructure">இடம் / அமைப்பு</span><b id="siteDetailType">—</b></div>
+      <div class="row"><span data-i18n="exactGps">துல்லிய GPS</span><b id="siteDetailGps">—</b></div>
+      <div class="row"><span data-i18n="upstreamCatchment">மேல்நிலை நீர்ப்பிடிப்பு</span><b id="siteDetailArea">—</b></div>
+      <div class="row"><span data-i18n="estimatedStorage">மதிப்பிடப்பட்ட சேமிப்பு</span><b id="siteDetailStorage">—</b></div>
+      <div class="row"><span>Indicative cost (₹ Lakhs)</span><b id="siteDetailCost">—</b></div>
+      <div class="row"><span>Cost efficiency (₹/m³)</span><b id="siteDetailEfficiency">—</b></div>
+      <div class="row"><span data-i18n="suitabilityScore">பொருத்த மதிப்பெண்</span><b id="siteDetailScore">—</b></div>
+      <p class="sub" id="siteDetailBasis" style="margin-top:8px"></p>
+    </div>
+    <div id="result" class="hidden">
+      <div class="row"><span>Target</span><b id="eTarget">–</b></div>
+      <div class="row"><span>Ground elevation</span><b id="eElev">–</b></div>
+      <div class="row"><span>Height above drainage sink</span><b id="eRelElev">–</b></div>
+      <div class="row"><span>Selected rainfall</span><b id="eRain">–</b></div>
+      <div class="row"><span>Simulated water depth</span><b id="eDepth">–</b></div>
+      <span class="badge" id="eBadge">–</span>
+      <div class="rec" id="eRec">–</div>
+      <p class="sub" id="ePlinth" style="margin-top:8px"></p>
+      <details class="civil-advisory">
+        <summary>Civil Advisory &amp; Engineering Feasibility</summary>
+        <div class="civil-body">
+          <p class="civil-kicker">Selected-point estimate. Cost and fill use a reference 1,000 sq.ft building footprint.</p>
+          <div class="civil-metrics">
+            <div class="civil-metric"><span>Modeled local water depth</span><b id="civilPinDepth">—</b></div>
+            <div class="civil-metric"><span>Recommended FFL / plinth above grade</span><b id="civilPinPlinth">—</b></div>
+            <div class="civil-metric"><span>Indicative fill volume / 1,000 sq.ft</span><b id="civilPinFill">—</b></div>
+            <div class="civil-metric"><span>Ground elevation / slope</span><b id="civilPinTerrain">—</b></div>
+          </div>
+          <span class="civil-cost-badge" id="civilPinCost">Additional cost estimate: —</span>
+          <div class="civil-guidance" id="civilPinFoundation">Foundation guidance will appear when terrain and water data are assessed.</div>
+          <p class="civil-note" id="civilPinNote">The 0.9 m minimum uses existing grade as a proxy for road crown. Costs scale ₹1.5L–₹3.5L per 1,000 sq.ft per 0.9 m lift. Confirm levels, soil, groundwater, and design requirements on site.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="stageReport" class="hidden">
+  <main class="report-shell">
+    <div class="report-heading">
+      <div class="scorecard-kicker" data-i18n="reportKicker">KKH-12 · ஆரம்ப நீர்ப்பிடிப்பு ஆய்வு</div>
+      <h1 data-i18n="retentionSummary">நீர்ப்பிடிப்பு நீர் தேக்க சுருக்கம்</h1>
+      <p class="sub" id="reportPlace">Selected Kanniyakumari catchment</p>
+    </div>
+    <div class="report-grid">
+      <article class="panel report-card">
+        <div class="report-label" data-i18n="reportRunoff">மதிப்பிடப்பட்ட சேகரிக்கக்கூடிய மழைநீர்</div>
+        <strong id="reportSiteCost">—</strong>
+        <p data-i18n="reportRunoffNote">மழை அடிப்படையிலான ஓட்ட மதிப்பீடு; உள்ளூர் நீரியல் தரவால் சரிபார்க்கவும்.</p>
+      </article>
+      <article class="panel report-card">
+        <div class="report-label" data-i18n="averageSlope">சராசரி நிலச்சரிவு</div>
+        <strong id="reportFoundationCost">—</strong>
+        <p id="reportFoundationNote" data-i18n="reportSlopeNote">256 × 256 வடிகட்டிய உயரக் கட்டத்திலிருந்து கணக்கிடப்பட்டது.</p>
+      </article>
+      <article class="panel report-card">
+        <div class="report-label" data-i18n="reportOsm">வரைபடத்தில் கண்ட OSM குளங்கள் / நீர்த்தேக்கங்கள் / கால்வாய்கள்</div>
+        <strong id="reportDrainageCost">—</strong>
+        <p data-i18n="reportOsmNote">நீர்நிலை பன்முகங்கள் மற்றும் கால்வாய் வழிகளிலிருந்து எண்ணிக்கை.</p>
+      </article>
+    </div>
+    <article class="panel report-card report-total">
+      <div class="report-label" data-i18n="reportTopStorage">முதன்மை பரிந்துரைக்கப்பட்ட இடத்தின் சேமிப்பு மதிப்பீடு</div>
+      <strong id="reportTotal">—</strong>
+      <p id="reportAreaText">தேர்ந்த வரைபட சாளரத்திலிருந்து பரப்பு மதிப்பிடப்படுகிறது.</p>
+    </article>
+    <article class="panel report-card report-budget" aria-live="polite">
+      <h2>DRDA Budget Allocation Simulator (Default ₹50 Lakhs)</h2>
+      <p>Indicative 0/1 allocation across spatially separated priority sites.</p>
+      <label class="budget-input-label" for="budgetLakhsInput">
+        Available DRDA / MGNREGA Budget (₹ Lakhs)
+        <input id="budgetLakhsInput" class="budget-input" type="number" min="0" step="0.5" value="50">
+      </label>
+      <div class="budget-totals">
+        <div><span>Allocated cost</span><strong id="budgetTotalCost">₹0.00 L</strong></div>
+        <div><span>Rainwater captured</span><strong id="budgetTotalCapture">0 m³</strong></div>
+      </div>
+      <div class="budget-table-wrap">
+        <table class="budget-table">
+          <thead>
+            <tr><th>Priority</th><th>Structure</th><th>Cost (₹ L)</th><th>Capture (m³)</th><th>Cost (₹/m³)</th></tr>
+          </thead>
+          <tbody id="budgetAllocationRows"></tbody>
+        </table>
+      </div>
+      <details class="budget-formulas">
+        <summary>Indicative TN Rural Development SoR screening formulas</summary>
+        <ul>
+          <li>Check Dam: ₹4.5L + (storage m³ / 50,000) × ₹2.2L; clamp ₹4.5L–₹16.0L</li>
+          <li>Percolation / Farm Pond: ₹2.5L + (storage m³ / 50,000) × ₹1.8L; clamp ₹2.5L–₹12.0L</li>
+          <li>Recharge Shaft: ₹1.2L + (storage m³ / 50,000) × ₹0.6L; clamp ₹1.0L–₹3.5L</li>
+          <li>Tank Desilting: ₹2.0L + (storage m³ / 50,000) × ₹1.5L; clamp ₹2.0L–₹10.0L</li>
+        </ul>
+      </details>
+      <p id="budgetAllocationStatus" role="status">Build the 3D catchment to calculate an allocation.</p>
+    </article>
+    <article class="panel report-assumptions">
+      <b data-i18n="basisAssumptions">அடிப்படை &amp; கருதுகோள்கள்</b><br>
+      <p data-i18n="screeningBasis">AWS Terrarium / Copernicus GLO-30 உயரம், D8 ஓட்டச் சேர்க்கை, தேர்ந்த மழை அளவு, OSM தகவல் மற்றும் ஆரம்ப ஓட்டக் குணகத்தைப் பயன்படுத்திய மதிப்பீடு. இது கணக்கெடுப்பு, வடிவமைப்பு அல்லது நிதி மதிப்பீடு அல்ல.</p>
+      <p class="report-note" data-i18n="fieldConfirmNote">செயல்படுத்துவதற்கு முன் நில அணுகல், உரிமை, நீர்ப்பிடிப்பு எல்லை, சுற்றுச்சூழல் கட்டுப்பாடுகள், மண், உபரி நீர்வழி உயரம் மற்றும் அமைப்பு பரிமாணங்களை DRDA மற்றும் தகுதியான உள்ளூர் பொறியாளர்களுடன் உறுதிப்படுத்தவும்.</p>
+    </article>
+    <article class="panel report-card report-telemetry">
+      <h2 data-i18n="telemetryTitle">மண் &amp; பருவமழை நேரடி தகவல்</h2>
+      <p id="reportTelemetry">Telemetry will appear after the catchment has been selected.</p>
+    </article>
+    <article class="panel report-card field-card">
+      <h2 data-i18n="fieldVerification">கள அலுவலர் சரிபார்ப்பு</h2>
+      <p class="sub" data-i18n="fieldVerificationHelp">இட அணுகல், மண் தோற்றம் மற்றும் தளப் புகைப்படத்தை பதிவு செய்யவும்.</p>
+      <div class="field-form">
+        <label for="fieldSiteSelect" data-i18n="fieldSite">சரிபார்க்கும் பரிந்துரைக்கப்பட்ட இடம்</label>
+        <select id="fieldSiteSelect"></select>
+        <p id="fieldSiteInfo" class="field-status"></p>
+        <label for="fieldAccess" data-i18n="siteAccessibility">தள அணுகல்</label>
+        <select id="fieldAccess">
+          <option value="not-checked">Not checked / சரிபார்க்கவில்லை</option>
+          <option value="accessible">Accessible / அணுகக்கூடியது</option>
+          <option value="restricted">Restricted / கட்டுப்பாடு</option>
+        </select>
+        <label for="fieldSoil" data-i18n="soilVisualCheck">மண் காட்சி ஆய்வு</label>
+        <select id="fieldSoil">
+          <option value="not-checked">Not checked / சரிபார்க்கவில்லை</option>
+          <option value="sandy">Sandy / மணற்பாங்கான</option>
+          <option value="clayey">Clayey / களிமண்</option>
+          <option value="loamy">Loamy / வண்டல் கலந்த</option>
+          <option value="other">Other / மற்றவை</option>
+        </select>
+        <button type="button" id="fieldGpsBtn" data-i18n="captureGps">எனது GPS இடத்தைப் பதிவு செய்</button>
+        <p id="fieldGpsStatus" class="field-status" data-i18n="gpsPrivacy">GPS விருப்பமானது; பொத்தானை அழுத்திய பிறகே கோரப்படும்.</p>
+        <label for="fieldPhoto" data-i18n="attachSitePhoto">தளப் புகைப்படம் இணைக்க</label>
+        <input id="fieldPhoto" class="field-photo" type="file" accept="image/*" capture="environment">
+        <img id="fieldPhotoPreview" class="field-photo-preview hidden" alt="Field verification photo preview">
+        <p id="fieldStatus" class="field-status" aria-live="polite"></p>
+        <button type="button" class="primary" id="exportFieldReportBtn" data-i18n="exportPdf">DRDA நீர்வளப் பாதுகாப்பு முதன்மைத் திட்டம் (PDF)</button>
+      </div>
+    </article>
+  </main>
+</section>
+
+<div id="loader" class="hidden" role="dialog" aria-modal="true" aria-labelledby="loadTitle">
+  <div class="load-card">
+    <div class="load-head">
+      <div class="load-spinner" aria-hidden="true"></div>
+      <div class="load-copy"><b id="loadTitle">Preparing your 3D NeerNilai catchment…</b><span id="loadSub">Connecting terrain, imagery, and map layers</span></div>
+    </div>
+    <ol class="load-steps" id="loadSteps">
+      <li class="load-step" data-step="0"><span class="step-icon">⏳</span><span>Reverse geocoding &amp; boundary extraction...</span></li>
+      <li class="load-step" data-step="1"><span class="step-icon">⏳</span><span>Fetching Copernicus / Terrarium DEM elevation raster...</span></li>
+      <li class="load-step" data-step="2"><span class="step-icon">⏳</span><span>Draping high-resolution satellite imagery...</span></li>
+      <li class="load-step" data-step="3"><span class="step-icon">⏳</span><span>Querying OSM Overpass (roads, buildings, water multipolygons)...</span></li>
+      <li class="load-step" data-step="4"><span class="step-icon">⏳</span><span>Building 3D extruded diorama &amp; particle physics engine...</span></li>
+    </ol>
+  </div>
+</div>
+<div id="toast"></div>
+<button type="button" id="assistantOpenBtn" class="assistant-launcher primary" aria-label="Voice and Field Advisor" title="Voice and Field Advisor"><span aria-hidden="true">🎙</span><span id="assistantOpenLabel" class="sr-only">Voice and Field Advisor</span></button>
+<section id="assistantPanel" class="panel assistant-panel hidden" aria-label="Voice and field advisor">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <h1 data-i18n="assistantTitle">குரல் &amp; கள ஆலோசகர்</h1>
+    <button type="button" id="assistantCloseBtn" aria-label="Close advisor">×</button>
+  </div>
+  <p id="assistantStatus" class="sub">தமிழ் அல்லது English-ல் பேசவும்; தட்டச்சும் செய்யலாம்.</p>
+  <textarea id="assistantQuestion" placeholder="சிறந்த இடம் எது? / Which site is best?"></textarea>
+  <div class="assistant-actions">
+    <button type="button" id="assistantListenBtn">🎙️ <span data-i18n="listen">கேட்கவும்</span></button>
+    <button type="button" id="assistantAskBtn" class="primary" data-i18n="askAdvisor">கேள்வி கேள்</button>
+    <button type="button" id="assistantBuildBtn" data-i18n="build3d">3D உருவாக்கு</button>
+  </div>
+  <p id="assistantAnswer" class="assistant-answer hidden" aria-live="polite"></p>
+</section>
+<div id="qrModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+  <section class="panel overlay-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h1 id="qrTitle" data-i18n="qrTitle">கள ஆய்வு QR சரிபார்ப்பு</h1>
+      <button type="button" id="qrCloseBtn" aria-label="Close QR panel">×</button>
+    </div>
+    <p id="qrHelp" class="sub">Scan to open the mobile ground-truthing record for this catchment.</p>
+    <div id="qrCanvas" aria-label="QR code for field verification"></div>
+    <a id="qrVerifyLink" href="#" target="_blank" rel="noopener"></a>
+    <pre id="qrPayload"></pre>
+    <p class="field-status" data-i18n="qrHostingNote">களத் தொலைபேசியில் திறக்க, இந்தப் பக்கம் இணையத்தில் வழங்கப்பட வேண்டும்; file:// இணைப்பு பகிர முடியாது.</p>
+  </section>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="./js/config-data.js"></script>
+<script src="./js/telemetry-api.js"></script>
+<script src="./js/hydrology-engine.js"></script>
+<script src="./js/scene-3d.js"></script>
+<script src="./js/map-2d.js"></script>
+<script src="./js/assistant-qr.js"></script>
+<script src="./js/export-report.js"></script>
+</body>
+</html>
