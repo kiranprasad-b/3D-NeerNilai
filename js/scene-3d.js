@@ -90,7 +90,7 @@
     var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setClearColor(0x03050a, 0);
+    renderer.setClearColor(0x08131e, 0);
     renderer.autoClear = true;
     view.appendChild(renderer.domElement);
     Scene.renderer = renderer;
@@ -634,7 +634,7 @@
         var d = depthAtWorld(building.x, building.z);
         var submerged = d > 0.01;
         building.flooded = submerged;
-        m.setColorAt(i, new THREE.Color(submerged ? 0x556b2f : 0xe2cca5));
+        m.setColorAt(i, new THREE.Color(submerged ? 0x0891b2 : 0x38bdf8));
         if (submerged) flood++; else safe++;
       });
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -803,10 +803,10 @@
   var pin, pinXZ, pinBuilding = false, pinMat, ring, ringMat, ball;
   function initPin() {
     pin = new THREE.Group();
-    pinMat = new THREE.MeshBasicMaterial({ color: 0xe2cca5 });
+    pinMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     var cone = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.2, 12), pinMat); cone.rotation.x = Math.PI; cone.position.y = 1.1;
     ball = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 10), pinMat); ball.position.y = 2.5;
-    ringMat = new THREE.MeshBasicMaterial({ color: 0xe2cca5, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
     ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.4, 32), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12;
     pin.add(cone, ball, ring); pin.visible = false; Scene.model.add(pin);
   }
@@ -854,7 +854,7 @@
     }
     if (soilTelemetry) renderTelemetry();
   }
-  var siteColors = ['#7bdff2', '#f7a072', '#c3f584', '#c792ea', '#ff6b6b'];
+  var siteColors = ['#38bdf8', '#f7a072', '#22d3ee', '#c792ea', '#ff6b6b'];
   function rasterizeFeatures(features, bbox, predicate) {
     var mask = new Uint8Array(NDEM * NDEM);
     (features || []).forEach(function (feature) {
@@ -1156,8 +1156,8 @@
     var elevation = elevAtWorld(x, z), slope = Scene.analysis.slopeDegrees[index];
     pin.position.set(x, elevY(elevation + depthAtWorld(x, z)), z);
     pin.visible = true;
-    pinMat.color.set('#e2cca5');
-    ringMat.color.set('#e2cca5');
+    pinMat.color.set('#38bdf8');
+    ringMat.color.set('#38bdf8');
     $('hint').classList.add('hidden');
     $('siteInspection').classList.remove('hidden');
     $('siteDetailType').textContent = building ? 'OSM building context · not a recommended site' : 'Terrain sample · not a recommended site';
@@ -1232,11 +1232,25 @@
       + (vol / 1e6).toFixed(2) + ' million m³ · ' + demLabel;
   };
 
-  Scene.mount = function (data) {
+  function updateLaunchProgress(percent, status) {
+    if (typeof window.updateLaunchLoaderStage === 'function') {
+      window.updateLaunchLoaderStage(percent, status);
+    }
+  }
+  function waitForPaint() {
+    return new Promise(function (resolve) {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(resolve);
+      });
+    });
+  }
+
+  Scene.mount = async function (data) {
     initRenderer();
     Scene.data = data;
     refreshTelemetry(data.bbox);
     Scene.accessPool = null;
+    updateLaunchProgress(58, 'Routing D8 Flow Accumulation…');
     Scene.analysis = computeTerrainAnalysis(data.dem, data.bbox);
     var point = selectedPourPoint || lonLatAt(data.bbox, 0.5, 0.5);
     Scene.analysis.pourCellIndex = selectPourPointCell(Scene.analysis, data.bbox, point, NDEM);
@@ -1269,6 +1283,8 @@
       }) : null;
     $('quickArea').textContent = data.watershedAreaKm2.toFixed(3) + ' km²';
     $('quickResolution').textContent = data.cellResolutionM.toFixed(1) + ' m/px';
+    updateLaunchProgress(66, 'D8 Flow Accumulation Ready — Preparing terrain scene…');
+    await waitForPaint();
     var extent = boxKm(data.bbox);
     var metersPerUnit = Math.max(extent.w, extent.h) * 1000 / SIZE;
     Scene.yScale = 1 / Math.max(1, metersPerUnit);
@@ -1277,7 +1293,7 @@
     Scene.model.scale.y = verticalExaggeration;
     Scene.scene.add(Scene.model);
     Scene.scene.background = null;
-    Scene.scene.fog = new THREE.Fog(0x03050a, 250, 640);
+    Scene.scene.fog = new THREE.Fog(0x08131e, 250, 640);
     Scene.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.4, 900);
     Scene.camera.position.set(72, 72, 86);
     Scene.controls = new THREE.OrbitControls(Scene.camera, Scene.renderer.domElement);
@@ -1291,9 +1307,13 @@
     var sun = new THREE.DirectionalLight(0xe2cca5, 0.75); sun.position.set(-60, 90, 40); Scene.scene.add(sun);
     Scene.scene.add(new THREE.DirectionalLight(0xa3c1d4, 0.18));
     addStarfield();
+    updateLaunchProgress(72, 'Building 3D WebGL Terrain Mesh…');
+    await waitForPaint();
     buildTerrain(data);
     buildSlab(data.dem);
     buildWatershedBoundary();
+    updateLaunchProgress(82, 'Drawing D8 streams and structure markers…');
+    await waitForPaint();
     buildDrainageStreams();
     buildWater();
     buildPermanentWater(data);

@@ -46,6 +46,7 @@
     var input = $('budgetLakhsInput');
     var rows = $('budgetAllocationRows');
     var status = $('budgetAllocationStatus');
+    if (!input || !rows || !status) return;
     var budgetText = input.value.trim(), budget = Number(budgetText);
     rows.innerHTML = '';
     if (!budgetText || !isFinite(budget) || budget < 0) {
@@ -446,22 +447,21 @@
     var simButton = $('simBtn');
     simulationLoading = true;
     simButton.disabled = true;
-    setLoader(true, 'Preparing the 3D NeerNilai catchment…', 'Connecting elevation, imagery, and OSM watershed features');
+    window.startLaunchLoader();
     try {
       var data = await ingest(bbox);
       go3d();
-      $('loadSub').textContent = 'Extruding terrain, buildings, water layers, and particles';
       var rendered = new Promise(function (resolve) { Scene.resolveFirstRender = resolve; });
-      Scene.mount(data);
+      await Scene.mount(data);
       await rendered;
-      completeLoadSteps();
-      $('loadSub').textContent = 'The 3D basin is ready';
-      setLoader(false);
+      window.completeLaunchLoader();
       if (!data.buildings.length) toast('No OSM building footprints found — candidate exclusion uses the available map data.');
       else if (data.imagery.source === 'none') toast('Satellite tiles blocked; draped DEM shading instead.');
     } catch (e) {
       Scene.resolveFirstRender = null;
-      setLoader(false);
+      console.error('Could not build the basin.', e);
+      goMap();
+      window.failLaunchLoader(e);
       toast('Could not build the basin. ' + (e && e.message ? e.message : 'Try a smaller area.'));
     } finally {
       simulationLoading = false;
@@ -483,12 +483,6 @@
   });
   $('languageToggle').addEventListener('click', function () {
     setLanguage(uiLanguage === 'ta' ? 'en' : 'ta');
-  });
-  $('qrOpenBtn').addEventListener('click', openQrPanel);
-  $('qrOpenBtn3d').addEventListener('click', openQrPanel);
-  $('qrCloseBtn').addEventListener('click', function () { $('qrModal').classList.add('hidden'); });
-  $('qrModal').addEventListener('click', function (event) {
-    if (event.target === $('qrModal')) $('qrModal').classList.add('hidden');
   });
   $('assistantOpenBtn').addEventListener('click', function () {
     $('assistantPanel').classList.toggle('hidden');
@@ -582,7 +576,8 @@
     Scene.autoOrbit = !Scene.autoOrbit;
     $('orbitBtn').classList.toggle('on', Scene.autoOrbit);
   });
-  $('budgetLakhsInput').addEventListener('input', function () {
+  var budgetInput = $('budgetLakhsInput');
+  if (budgetInput) budgetInput.addEventListener('input', function () {
     updateBudgetAllocationDisplay(Scene.sitingCandidates || []);
   });
   $('exportDossierBtn').addEventListener('click', exportDossier);
@@ -595,4 +590,3 @@
   applyLanguage('en');
   initMap();
   updateFieldSiteOptions();
-  if (loadVerificationHash()) goReport();

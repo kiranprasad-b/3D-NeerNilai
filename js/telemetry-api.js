@@ -306,11 +306,11 @@
     }
     return Math.abs(a) * 0.5;
   }
-  async function fetchMapFeatures(b) {
+  async function fetchMapFeatures(b, requestTimeoutMs) {
     var s = b.south, w = b.west, n = b.north, e = b.east;
     var q = '[out:json][timeout:25];(way["building"](' + s + ',' + w + ',' + n + ',' + e + ');'
       + 'way["highway"~"^(primary|secondary)$"](' + s + ',' + w + ',' + n + ',' + e + '););out geom;';
-    var js = await overpass(q);
+    var js = await overpass(q, requestTimeoutMs);
     if (!js || !js.elements) throw new Error('Overpass returned no feature data');
     var buildings = [], roads = [];
     js.elements.forEach(function (el) {
@@ -502,7 +502,7 @@
     if (tags.place) return String(tags.place);
     return 'Landmark';
   }
-  async function fetchPois(b) {
+  async function fetchPois(b, requestTimeoutMs) {
     var s = b.south, w = b.west, n = b.north, e = b.east;
     var q = '[out:json][timeout:20];('
       + 'node["aeroway"](' + s + ',' + w + ',' + n + ',' + e + ');'
@@ -512,7 +512,7 @@
       + 'way["highway"="primary"](' + s + ',' + w + ',' + n + ',' + e + ');'
       + ');out center 20;';
     var js;
-    try { js = await overpass(q); }
+    try { js = await overpass(q, requestTimeoutMs); }
     catch (err) { return []; }
     if (!js || !js.elements) return [];
     var list = [];
@@ -539,14 +539,12 @@
   }
   async function ingest(b) {
     var km = boxKm(b);
-    $('loadTitle').textContent = 'Preparing ' + placeName + '…';
-    $('loadSub').textContent = km.area.toFixed(3) + ' km² · retrieving local terrain and map data';
-    setLoadStep(0);
+    if (typeof window.updateLaunchLoaderStage === 'function') {
+      window.updateLaunchLoaderStage(8, 'Extracting 256×256 Elevation Grid…');
+    }
     if (!watershedNameLocked) {
       try { await reverseGeocode(b); } catch (e) {}
     }
-    $('loadSub').textContent = placeName + ' · boundary centered and ready';
-    setLoadStep(1);
     var dem;
     try { dem = await fetchTerrarium(b); }
     catch (e2) {
@@ -554,41 +552,40 @@
       dem.source = 'Synthetic fallback (AWS Terrarium unavailable)';
       toast('AWS Terrarium elevation unavailable — using a synthetic fallback surface.');
     }
-    $('loadSub').textContent = dem.source + ' · terrain raster ready';
-    setLoadStep(2);
+    if (typeof window.updateLaunchLoaderStage === 'function') {
+      window.updateLaunchLoaderStage(34, 'Elevation Grid Ready — Loading satellite and drainage layers…');
+    }
     var img = { canvas: null, source: 'none' }, buildings = [], pois = [], waterBodies = [], roads = [];
     try { img = await fetchImagery(b); }
     catch (e) { img = { canvas: null, source: 'none' }; }
-    $('loadSub').textContent = img.source === 'none'
-      ? 'Satellite imagery unavailable · continuing with terrain shading'
-      : 'Satellite imagery and reference overlays ready';
-    setLoadStep(3);
+    if (typeof window.updateLaunchLoaderStage === 'function') {
+      window.updateLaunchLoaderStage(44, 'Loading watershed context and drainage data…');
+    }
     var mapFeaturesLoaded = false, waterBodiesLoaded = false;
     var accessNetwork = sameBBox(parcelAccessCache && parcelAccessCache.targetBBox, b)
       ? parcelAccessCache : null;
     setOSMStatus('Retrying mirrors...', '#e2cca5');
-    try {
-      var features = await fetchMapFeatures(b);
+    var mapFeaturesTask = fetchMapFeatures(b, 5000).then(function (features) {
       buildings = features.buildings;
       roads = features.roads;
       mapFeaturesLoaded = true;
-    } catch (e) {
+    }, function () {
       setOSMStatus('Offline · all mirrors failed', '#556b2f');
       toast('Building and road data could not be loaded from Overpass mirrors.');
-    }
-    try {
-      waterBodies = await fetchWaterBodies(b);
+    });
+    var waterBodiesTask = fetchWaterBodies(b, 5000).then(function (features) {
+      waterBodies = features;
       waterBodiesLoaded = true;
-    } catch (e) { waterBodies = []; }
-    try { pois = await fetchPois(b); }
-    catch (e) { pois = []; }
+    }, function () { waterBodies = []; });
+    var poisTask = fetchPois(b, 5000).then(function (features) {
+      pois = features;
+    }, function () { pois = []; });
+    var accessTask = accessNetwork ? Promise.resolve(accessNetwork)
+      : fetchAccessData(b, 5000).catch(function () { return null; });
+    var optionalData = await Promise.all([mapFeaturesTask, waterBodiesTask, poisTask, accessTask]);
     if (!accessNetwork) {
-      try {
-        accessNetwork = await fetchAccessData(b, 10000);
-        parcelAccessCache = accessNetwork;
-      } catch (e) {
-        accessNetwork = null;
-      }
+      accessNetwork = optionalData[3];
+      if (accessNetwork) parcelAccessCache = accessNetwork;
     }
     if (mapFeaturesLoaded && waterBodiesLoaded) {
       setOSMStatus('Online · ' + buildings.length + ' buildings, ' + roads.length + ' roads, '
@@ -600,8 +597,9 @@
     } else {
       setOSMStatus('Offline · all mirrors failed', '#556b2f');
     }
-    $('loadSub').textContent = 'OSM query complete · assembling the 3D terrain diorama';
-    setLoadStep(4);
+    if (typeof window.updateLaunchLoaderStage === 'function') {
+      window.updateLaunchLoaderStage(54, 'Routing D8 Flow Accumulation…');
+    }
     return {
       bbox: b, dem: dem, imagery: img, buildings: buildings, pois: pois,
       waterBodies: waterBodies, roads: roads, accessNetwork: accessNetwork, km: km

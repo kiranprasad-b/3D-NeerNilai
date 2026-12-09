@@ -5,7 +5,7 @@
   const VERTICAL_EXAGGERATION = 2.2;
   var verticalExaggeration = VERTICAL_EXAGGERATION;
   var $ = function (id) { return document.getElementById(id); };
-  var rainfallCm = 12, placeName = 'Pazhayar River Basin – Nagercoil';
+  var rainfallCm = 12, placeName = 'Perunchani Dam Catchment – Kalkulam';
   var mapWaterFeatures = [];
   var selectedPourPoint = null;
   var watershedAreaKm2 = null;
@@ -33,6 +33,7 @@
     valliyar: { name: 'Valliyar River Basin – Manavalakurichi', nameTa: 'வள்ளியாறு வடிநிலம் – மணவாளக்குறிச்சி', basin: 'valliyar', lat: 8.1480, lon: 77.3060, aliases: ['valliyar', 'வள்ளியாறு', 'மணவாளக்குறிச்சி'] },
     hanumannadi: { name: 'Hanumannadi Basin – Eastern Region', nameTa: 'அனுமன்நதி வடிநிலம் – கிழக்குப் பகுதி', basin: 'hanumannadi', lat: 8.2540, lon: 77.5210, aliases: ['hanumannadi', 'hanuman nadi', 'அனுமன்நதி', 'அனுமன் நதி'] }
   };
+  var DEFAULT_WATERSHED_KEY = 'perunchani';
   var uiLanguage = 'en';
   var soilTelemetry = null;
   var activeSoilSeries = null;
@@ -44,7 +45,6 @@
   var languageText = {
     ta: {
       selectCatchment: 'நீர்ப்பிடிப்பு பகுதியைத் தேர்ந்தெடு',
-      qrButton: 'கள ஆய்வு QR',
       recommendedTop5: 'பரிந்துரைக்கப்படும் நீர்ப்பாதுகாப்பு அமைப்புகள் (முதல் 5)',
       watershedLabel: 'நீர்ப்பிடிப்பு / வட்டார விரைவு தேர்வு',
       siteListEmpty: '3D நீர்ப்பிடிப்பை உருவாக்கி பொருத்தமான இடங்களை வரிசைப்படுத்தவும்.',
@@ -86,16 +86,12 @@
       listen: 'கேட்கவும்',
       askAdvisor: 'கேள்வி கேள்',
       build3d: '3D உருவாக்கு',
-      qrTitle: 'கள ஆய்வு QR சரிபார்ப்பு',
-      qrHostingNote: 'களத் தொலைபேசியில் திறக்க, இந்தப் பக்கம் இணையத்தில் வழங்கப்பட வேண்டும்; file:// இணைப்பு பகிர முடியாது.',
       stageMap: '1. நீர்ப்பிடிப்பு தேர்வு',
       stage3d: '2. 3D இடத் தேர்வு',
       stageReport: '3. நீர்ப்பிடிப்பு சுருக்கம்',
       rainfallLabel: 'மழைப்பொழிவு',
       verticalExaggeration: 'செங்குத்து மிகைப்படுத்தல்',
       summaryNote: 'ஆரம்ப நிலை மதிப்பீடு; சேமிப்பு அளவு 30% ஓட்டக் குணகத்தைப் பயன்படுத்துகிறது, பொறியியல் வடிவமைப்பு அல்ல.',
-      qrUnavailable: 'QR நூலகம் கிடைக்கவில்லை. இணைப்பை பயன்படுத்தி சரிபார்ப்பைத் திறக்கவும்.',
-      qrLinkLabel: 'மொபைல் சரிபார்ப்பு இணைப்பைத் திறக்கவும்',
       selectedCatchment: 'தேர்ந்த நீர்ப்பிடிப்பு',
       catchmentArea: 'நீர்ப்பிடிப்பு பரப்பு',
       gridResolution: 'கட்ட அளவு',
@@ -125,7 +121,6 @@
     },
     en: {
       selectCatchment: 'Select Catchment Area',
-      qrButton: 'QR Field Verification',
       recommendedTop5: 'Recommended Conservation Structures (Top 5)',
       watershedLabel: 'Watershed / block quick select',
       siteListEmpty: 'Build the 3D catchment to rank suitable structure locations.',
@@ -167,16 +162,12 @@
       listen: 'Listen',
       askAdvisor: 'Ask',
       build3d: 'Build 3D',
-      qrTitle: 'QR Field Verification',
-      qrHostingNote: 'For field-phone access, host this page on the web; a file:// link cannot be shared.',
       stageMap: '1. Watershed Selection',
       stage3d: '2. 3D Siting Lab',
       stageReport: '3. Catchment Summary',
       rainfallLabel: 'Rainfall',
       verticalExaggeration: 'Vertical exaggeration',
       summaryNote: 'Indicative screening; estimated storage uses a preliminary 30% runoff coefficient, not engineered capacity.',
-      qrUnavailable: 'QR library unavailable. Open the link to continue field verification.',
-      qrLinkLabel: 'Open mobile verification link',
       selectedCatchment: 'Selected catchment',
       catchmentArea: 'Catchment area',
       gridResolution: 'Grid spacing',
@@ -245,12 +236,9 @@
       ? 'தமிழ் அல்லது English-ல் பேசவும்; தட்டச்சும் செய்யலாம்.' : 'Speak in Tamil or English, or type a question.';
     $('assistantQuestion').placeholder = uiLanguage === 'ta'
       ? 'சிறந்த இடம் எது? / Which site is best?' : 'Which site is best? / சிறந்த இடம் எது?';
-    $('qrHelp').textContent = uiLanguage === 'ta'
-      ? 'இந்த நீர்ப்பிடிப்பு மற்றும் பரிந்துரைக்கப்பட்ட இடங்களுக்கான மொபைல் சரிபார்ப்பைத் திறக்க ஸ்கேன் செய்யவும்.'
-      : 'Scan to open the mobile ground-truthing record for this catchment.';
-    if ($('qrVerifyLink').getAttribute('href') !== '#') $('qrVerifyLink').textContent = tr('qrLinkLabel');
     refreshDynamicLabels();
     updateCatchmentSummary();
+    if (typeof renderDistrictPlaceLabels === 'function') renderDistrictPlaceLabels();
   }
   function applyLanguage(language) {
     setLanguage(language);

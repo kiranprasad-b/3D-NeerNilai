@@ -12,35 +12,6 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { el.style.display = 'none'; }, 4200);
   }
-  function setLoader(on, title, sub) {
-    var loader = $('loader');
-    clearTimeout(setLoader._hideTimer);
-    if (on) {
-      loader.classList.remove('hidden', 'fade-out');
-    } else {
-      loader.classList.add('fade-out');
-      setLoader._hideTimer = setTimeout(function () {
-        loader.classList.add('hidden');
-        loader.classList.remove('fade-out');
-      }, 360);
-    }
-    if (title) $('loadTitle').textContent = title;
-    if (sub) $('loadSub').textContent = sub;
-  }
-  function setLoadStep(activeIndex) {
-    var steps = $('loadSteps').querySelectorAll('.load-step');
-    Array.prototype.forEach.call(steps, function (step, index) {
-      var state = index < activeIndex ? 'complete' : index === activeIndex ? 'active' : 'pending';
-      step.classList.remove('active', 'complete');
-      if (state !== 'pending') step.classList.add(state);
-      step.querySelector('.step-icon').textContent = state === 'complete' ? '✅'
-        : state === 'active' ? '🔄' : '⏳';
-      step.setAttribute('aria-current', state === 'active' ? 'step' : 'false');
-    });
-  }
-  function completeLoadSteps() {
-    setLoadStep($('loadSteps').querySelectorAll('.load-step').length);
-  }
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
@@ -89,9 +60,26 @@
   var map, rectLayer, rectLabel, rectHandles = [], watershedLayer = null, pourPointMarker = null;
   var drawing = false, drawStart = null;
   var baseLayers = {}, activeBaseLayer = null, attributionButton = null;
-  var districtMaskLayer = null, districtOutlineLayer = null, districtInitialFit = false;
+  var districtMaskLayer = null, districtOutlineLayer = null, districtPlaceLayer = null, districtInitialFit = false;
   var districtMaxBounds = L.latLngBounds([7.95, 76.95], [8.68, 77.72]);
   var worldMaskRing = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+  var DISTRICT_PLACES = [
+    { en: 'Nagercoil', ta: 'நாகர்கோவில்', lat: 8.1833, lng: 77.4119, minZoom: 9 },
+    { en: 'Kanniyakumari', ta: 'கன்னியாகுமரி', lat: 8.0883, lng: 77.5385, minZoom: 9 },
+    { en: 'Killiyur', ta: 'கிள்ளியூர்', lat: 8.2345, lng: 77.2435, minZoom: 9 },
+    { en: 'Marthandam', ta: 'மார்த்தாண்டம்', lat: 8.3065, lng: 77.2248, minZoom: 11 },
+    { en: 'Kuzhithurai', ta: 'குழித்துறை', lat: 8.3186, lng: 77.1965, minZoom: 11 },
+    { en: 'Thuckalay', ta: 'தக்கலை', lat: 8.2464, lng: 77.3193, minZoom: 11 },
+    { en: 'Colachel', ta: 'குளச்சல்', lat: 8.1783, lng: 77.2561, minZoom: 11 },
+    { en: 'Padmanabhapuram', ta: 'பத்மநாபபுரம்', lat: 8.2435, lng: 77.3267, minZoom: 11 },
+    { en: 'Boothapandi', ta: 'பூதப்பாண்டி', lat: 8.2638, lng: 77.4342, minZoom: 11 },
+    { en: 'Pechiparai', ta: 'பேச்சிப்பாறை', lat: 8.4485, lng: 77.3062, minZoom: 12 },
+    { en: 'Thiruvattar', ta: 'திருவட்டாறு', lat: 8.3324, lng: 77.2654, minZoom: 12 },
+    { en: 'Agastheeswaram', ta: 'அகஸ்தீஸ்வரம்', lat: 8.1118, lng: 77.5082, minZoom: 12 },
+    { en: 'Rajakkamangalam', ta: 'இராஜாக்கமங்கலம்', lat: 8.1321, lng: 77.3752, minZoom: 12 },
+    { en: 'Munchirai', ta: 'முன்சிறை', lat: 8.2889, lng: 77.1754, minZoom: 12 },
+    { en: 'Kurunthencode', ta: 'குருந்தன்கோடு', lat: 8.2084, lng: 77.3025, minZoom: 12 }
+  ];
   var fallbackKanniyakumariRing = [
     [8.58, 77.29], [8.56, 77.41], [8.53, 77.50], [8.47, 77.56],
     [8.38, 77.59], [8.29, 77.57], [8.20, 77.58], [8.11, 77.56],
@@ -143,7 +131,7 @@
       pane: 'districtMaskPane',
       className: 'district-exterior-mask',
       stroke: false,
-      fillColor: '#070D0A',
+      fillColor: '#08131E',
       fillOpacity: 0.62,
       fillRule: 'evenodd',
       interactive: false
@@ -151,7 +139,7 @@
     districtOutlineLayer = L.polygon(rings, {
       pane: 'districtOutlinePane',
       className: 'kanniyakumari-district-outline',
-      color: '#6FCF7F',
+      color: '#38BDF8',
       weight: 2,
       opacity: 1,
       fill: false,
@@ -179,14 +167,37 @@
       });
   }
 
+  function renderDistrictPlaceLabels() {
+    if (!map || !districtPlaceLayer) return;
+    districtPlaceLayer.clearLayers();
+    var zoom = map.getZoom();
+    DISTRICT_PLACES.forEach(function (place) {
+      if (zoom < place.minZoom) return;
+      var name = uiLanguage === 'ta' ? place.ta : place.en;
+      L.marker([place.lat, place.lng], {
+        pane: 'placeLabelsPane',
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({
+          className: 'district-place-label-icon',
+          html: '<span class="district-place-label"><span>' + name + '</span></span>',
+          iconSize: [160, 20],
+          iconAnchor: [80, 10]
+        })
+      }).addTo(districtPlaceLayer);
+    });
+  }
+
   function initMap() {
     setActiveStage('map');
+    var initialPreset = watershedPresets[DEFAULT_WATERSHED_KEY];
+    $('watershedSelect').value = DEFAULT_WATERSHED_KEY;
     map = L.map('map', {
       zoomControl: false,
       attributionControl: false,
       maxBounds: districtMaxBounds,
       maxBoundsViscosity: 0.5
-    }).setView([8.1833, 77.4119], 13);
+    }).setView([initialPreset.lat, initialPreset.lon], 13);
     L.control.zoom({ position: 'topleft' }).addTo(map);
     var attribution = L.control({ position: 'bottomleft' });
     attribution.onAdd = function () {
@@ -235,29 +246,13 @@
     map.createPane('placeLabelsPane');
     map.getPane('placeLabelsPane').style.zIndex = 470;
     map.getPane('placeLabelsPane').style.pointerEvents = 'none';
+    districtPlaceLayer = L.layerGroup().addTo(map);
+    map.on('zoomend', renderDistrictPlaceLabels);
+    renderDistrictPlaceLabels();
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
       pane: 'refLabels', maxZoom: 19, opacity: 0.9,
       attribution: 'Esri reference'
     }).addTo(map);
-    [
-      { name: 'Nagercoil', lat: 8.1839904, lon: 77.4315437 },
-      { name: 'Killiyur', lat: 8.2587755, lon: 77.2097096 },
-      { name: 'Kanniyakumari', lat: 8.0818212, lon: 77.5502747, align: 'west' }
-    ].forEach(function (place) {
-      L.marker([place.lat, place.lon], {
-        pane: 'placeLabelsPane',
-        interactive: false,
-        keyboard: false,
-        icon: L.divIcon({
-          className: 'district-place-label-icon',
-          html: '<span class="district-place-label' +
-            (place.align === 'west' ? ' district-place-label--west' : '') +
-            '"><span>' + place.name + '</span></span>',
-          iconSize: [140, 20],
-          iconAnchor: [place.align === 'west' ? 140 : 70, 10]
-        })
-      }).addTo(map);
-    });
     var swapped = false;
     esri.on('tileerror', function () {
       if (swapped) return;
@@ -282,8 +277,8 @@
       }
     });
     loadKanniyakumariBoundary();
-    setBBox(defaultBox(8.1833, 77.4119, 5), watershedPresets.pazhayar.name, {
-      skipFit: true, skipReverseGeocode: true, pourPoint: { lat: 8.1833, lon: 77.4119 }
+    setBBox(defaultBox(initialPreset.lat, initialPreset.lon, 5), initialPreset.name, {
+      skipFit: true, skipReverseGeocode: true, pourPoint: { lat: initialPreset.lat, lon: initialPreset.lon }
     });
     map.on('click', function (event) {
       if (drawing) return;
@@ -500,7 +495,7 @@
     var x = analysis.pourCellIndex % NDEM, y = (analysis.pourCellIndex / NDEM) | 0;
     var pourPoint = lonLatAt(area, x / (NDEM - 1), y / (NDEM - 1));
     pourPointMarker = L.circleMarker([pourPoint.lat, pourPoint.lon], {
-      radius: 4, color: '#ffffff', weight: 1.5, fillColor: '#4FB3E8', fillOpacity: 1,
+      radius: 4, color: '#ffffff', weight: 1.5, fillColor: '#38BDF8', fillOpacity: 1,
       interactive: false
     }).addTo(map);
     $('quickArea').textContent = watershedAreaKm2.toFixed(3) + ' km²';
@@ -550,7 +545,7 @@
     return null;
   }
   function catchmentStyle() {
-    return { color: '#4FB3E8', weight: 2, fillColor: '#4FB3E8', fillOpacity: 0.15 };
+    return { color: '#38BDF8', weight: 2, fillColor: '#38BDF8', fillOpacity: 0.15 };
   }
   function updateCatchmentDecorations(bounds) {
     var center = bounds.getCenter();
@@ -859,7 +854,11 @@
   function scheduleAdvisory() {
     advisoryRequest++;
     clearTimeout(scheduleAdvisory.timer);
-    scheduleAdvisory.timer = setTimeout(function () { refreshAdvisory(); }, 420);
+    scheduleAdvisory.timer = setTimeout(function () {
+      refreshAdvisory().catch(function (error) {
+        console.error('Catchment terrain analysis failed.', error);
+      });
+    }, 420);
   }
   async function refreshAdvisory() {
     if (!bbox) return;

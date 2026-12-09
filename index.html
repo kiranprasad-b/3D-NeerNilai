@@ -9,6 +9,33 @@
 </head>
 <body>
 
+<section id="landing-overlay" class="landing-overlay" aria-label="3D NeerNilai project introduction">
+  <main class="landing-hero">
+    <img class="landing-logo" src="./3D NeerNilai Waterway Planning Logo.png" alt="3D NeerNilai Logo">
+    <h1>3D NEERNILAI</h1>
+    <p class="landing-subtitle"><span lang="ta">3D நீர்நிலை</span> <span aria-hidden="true">•</span> Water Conservation Structure Siting Tool</p>
+    <div class="landing-metadata" aria-label="Project details">
+      <span>Problem Statement ID: <b>KKH-12</b></span>
+      <span>Theme: <b>Water Source, Supply &amp; Management</b></span>
+      <span>Target: <b>DRDA Kanniyakumari</b></span>
+    </div>
+    <button type="button" id="enterProjectBtn" class="landing-enter">ENTER PROJECT <span aria-hidden="true">→</span></button>
+  </main>
+</section>
+
+<section id="launch-loader" class="launch-loader hidden" role="dialog" aria-modal="true" aria-labelledby="launch-loader-title" aria-describedby="launch-loader-status" tabindex="-1">
+  <div class="launch-loader-content">
+    <h1 id="launch-loader-title">3D NeerNilai</h1>
+    <div class="launch-progress-labels">
+      <p id="launch-loader-status" role="status" aria-live="polite">Extracting 256×256 Elevation Grid…</p>
+      <span id="launch-loader-percent">0%</span>
+    </div>
+    <div class="launch-progress-track" role="progressbar" aria-label="Project launch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span id="launch-progress-bar"></span>
+    </div>
+  </div>
+</section>
+
 <header class="app-shell">
   <div class="brand">
     <button type="button" class="brand-mark" id="homeBtn" title="Back to catchment map" aria-label="Back to catchment map">←</button>
@@ -21,7 +48,7 @@
     <button type="button" class="stage-tab" data-stage="report" data-i18n="stageReport">3. நீர்ப்பிடிப்பு சுருக்கம்</button>
   </nav>
   <div class="quick-metrics" aria-label="Selected catchment metrics">
-    <span class="quick-coordinate"><span data-i18n="selectedCatchment">தேர்ந்த நீர்ப்பிடிப்பு</span><b id="quickCoords">8.18330°, 77.41190°</b></span>
+    <span class="quick-coordinate"><span data-i18n="selectedCatchment">தேர்ந்த நீர்ப்பிடிப்பு</span><b id="quickCoords">8.35850°, 77.38200°</b></span>
     <i class="metric-divider" aria-hidden="true"></i>
     <span><span data-i18n="catchmentArea">நீர்ப்பிடிப்பு பரப்பு</span><b id="quickArea">–</b></span>
     <i class="metric-divider" aria-hidden="true"></i>
@@ -29,7 +56,7 @@
   </div>
 </header>
 
-<section id="stageMap">
+<section id="stageMap" tabindex="-1">
   <div id="map"></div>
   <div class="searchWrap">
     <input id="search" type="search" placeholder="கன்னியாகுமரி இடம் / நீர்ப்பிடிப்பைத் தேடு…" data-i18n-placeholder="searchPlaceholder" autocomplete="off">
@@ -37,7 +64,6 @@
   </div>
   <div id="mapActions">
     <button type="button" id="drawBtn" aria-pressed="false"><span aria-hidden="true">⌖</span><span data-i18n="selectCatchment">நீர்ப்பிடிப்பு பகுதியைத் தேர்ந்தெடு</span></button>
-    <button type="button" id="qrOpenBtn"><span aria-hidden="true">▦</span><span data-i18n="qrButton">கள ஆய்வு QR</span></button>
     <label class="basemap-picker" for="baseLayerSelect"><span aria-hidden="true">◈</span>
       <select id="baseLayerSelect" aria-label="Basemap style">
         <option value="satellite">Satellite</option>
@@ -54,20 +80,20 @@
     </div>
     <div class="sidebar-content">
     <h1 data-i18n="recommendedTop5">பரிந்துரைக்கப்படும் நீர்ப்பாதுகாப்பு அமைப்புகள் (முதல் 5)</h1>
-    <p class="sub" style="margin-top:4px"><span data-i18n="districtCatchment">கன்னியாகுமரி நீர்ப்பிடிப்பு</span> · <span id="catchmentName">Pazhayar River Basin – Nagercoil</span></p>
+    <p class="sub" style="margin-top:4px"><span data-i18n="districtCatchment">கன்னியாகுமரி நீர்ப்பிடிப்பு</span> · <span id="catchmentName">Perunchani Dam Catchment – Kalkulam</span></p>
     <p class="watershed-mode" role="status" data-i18n="pourPointMode">Pour-point watershed · ON</p>
     <label for="watershedSelect" data-i18n="watershedLabel">நீர்ப்பிடிப்பு / வட்டார விரைவு தேர்வு</label>
     <select id="watershedSelect">
       <optgroup label="Kodayaru Basin" data-basin="kodayaru">
         <option value="pechiparai">Pechiparai Foothills – Thiruvattar</option>
         <option value="kodayar">Kodayar Upper Catchment – Kalkulam</option>
-        <option value="perunchani">Perunchani Dam Catchment – Kalkulam</option>
+        <option value="perunchani" selected>Perunchani Dam Catchment – Kalkulam</option>
         <option value="chittar">Chittar I &amp; II Catchment – Thiruvattar</option>
         <option value="paralayar">Paralayar Catchment – Vilavancode</option>
         <option value="kuzhithuraiyar">Kuzhithuraiyar Basin – Thengapattanam</option>
       </optgroup>
       <optgroup label="Palayaru Basin" data-basin="palayaru">
-        <option value="pazhayar" selected>Pazhayar River Basin – Nagercoil</option>
+        <option value="pazhayar">Pazhayar River Basin – Nagercoil</option>
         <option value="suchindram">Suchindram Tank Cascade – Agastheeswaram</option>
         <option value="vembanur">Vembanur–Theroor Wetland System – Thovalai</option>
         <option value="manakudy">Manakudy Coastal Estuary – Rajakkamangalam</option>
@@ -146,7 +172,7 @@
     </div>
   </aside>
   <div id="legacyAdvisoryData" aria-hidden="true">
-    <span id="mPlace">Pazhayar River Basin – Nagercoil</span><b id="mScore"></b><svg><circle id="scoreProgress"></circle></svg>
+    <span id="mPlace">Perunchani Dam Catchment – Kalkulam</span><b id="mScore"></b><svg><circle id="scoreProgress"></circle></svg>
     <span id="scoreSummary"></span><span id="scoreDetail"></span><span id="mElevation"></span><span id="mSlope"></span>
     <span id="mWater"></span><span id="bufferStatus"></span><span id="civilMapDepth"></span><span id="civilMapPlinth"></span>
     <span id="civilMapFill"></span><span id="civilMapTerrain"></span><span id="civilMapCost"></span>
@@ -155,7 +181,7 @@
   </div>
 </section>
 
-<section id="stage3d" class="hidden">
+<section id="stage3d" class="hidden" tabindex="-1">
   <div id="view"></div>
   <div id="labels"></div>
   <div class="panel" id="controls">
@@ -184,7 +210,6 @@
       <span><i class="road-wet"></i>Access roads · passable / &gt;15 cm submerged</span>
     </div>
     <p class="sub" style="margin:8px 0 0">Indicative siting analysis · not a surveyed engineering design</p>
-    <button type="button" id="qrOpenBtn3d" style="width:100%;margin-top:8px" data-i18n="qrButton">கள ஆய்வு QR</button>
     <button type="button" class="primary" id="exportDossierBtn" style="width:100%;margin-top:12px" data-i18n="exportPdf">நீர்வளத் திட்ட அறிக்கை (PDF)</button>
     <button type="button" class="primary" id="exportBtn">Export Video (MP4)</button>
     <div class="stats">
@@ -205,8 +230,8 @@
       <div class="row"><span data-i18n="exactGps">துல்லிய GPS</span><b id="siteDetailGps">—</b></div>
       <div class="row"><span data-i18n="upstreamCatchment">மேல்நிலை நீர்ப்பிடிப்பு</span><b id="siteDetailArea">—</b></div>
       <div class="row"><span data-i18n="estimatedStorage">மதிப்பிடப்பட்ட சேமிப்பு</span><b id="siteDetailStorage">—</b></div>
-      <div class="row"><span>Indicative cost (₹ Lakhs)</span><b id="siteDetailCost">—</b></div>
-      <div class="row"><span>Cost efficiency (₹/m³)</span><b id="siteDetailEfficiency">—</b></div>
+      <div class="row"><span>Estimated cost</span><b id="siteDetailCost">—</b></div>
+      <div class="row"><span>Cost per m³</span><b id="siteDetailEfficiency">—</b></div>
       <div class="row"><span data-i18n="suitabilityScore">பொருத்த மதிப்பெண்</span><b id="siteDetailScore">—</b></div>
       <p class="sub" id="siteDetailBasis" style="margin-top:8px"></p>
     </div>
@@ -267,36 +292,6 @@
       <strong id="reportTotal">—</strong>
       <p id="reportAreaText">தேர்ந்த வரைபட சாளரத்திலிருந்து பரப்பு மதிப்பிடப்படுகிறது.</p>
     </article>
-    <article class="panel report-card report-budget" aria-live="polite">
-      <h2>DRDA Budget Allocation Simulator (Default ₹50 Lakhs)</h2>
-      <p>Indicative 0/1 allocation across spatially separated priority sites.</p>
-      <label class="budget-input-label" for="budgetLakhsInput">
-        Available DRDA / MGNREGA Budget (₹ Lakhs)
-        <input id="budgetLakhsInput" class="budget-input" type="number" min="0" step="0.5" value="50">
-      </label>
-      <div class="budget-totals">
-        <div><span>Allocated cost</span><strong id="budgetTotalCost">₹0.00 L</strong></div>
-        <div><span>Rainwater captured</span><strong id="budgetTotalCapture">0 m³</strong></div>
-      </div>
-      <div class="budget-table-wrap">
-        <table class="budget-table">
-          <thead>
-            <tr><th>Priority</th><th>Structure</th><th>Cost (₹ L)</th><th>Capture (m³)</th><th>Cost (₹/m³)</th></tr>
-          </thead>
-          <tbody id="budgetAllocationRows"></tbody>
-        </table>
-      </div>
-      <details class="budget-formulas">
-        <summary>Indicative TN Rural Development SoR screening formulas</summary>
-        <ul>
-          <li>Check Dam: ₹4.5L + (storage m³ / 50,000) × ₹2.2L; clamp ₹4.5L–₹16.0L</li>
-          <li>Percolation / Farm Pond: ₹2.5L + (storage m³ / 50,000) × ₹1.8L; clamp ₹2.5L–₹12.0L</li>
-          <li>Recharge Shaft: ₹1.2L + (storage m³ / 50,000) × ₹0.6L; clamp ₹1.0L–₹3.5L</li>
-          <li>Tank Desilting: ₹2.0L + (storage m³ / 50,000) × ₹1.5L; clamp ₹2.0L–₹10.0L</li>
-        </ul>
-      </details>
-      <p id="budgetAllocationStatus" role="status">Build the 3D catchment to calculate an allocation.</p>
-    </article>
     <article class="panel report-assumptions">
       <b data-i18n="basisAssumptions">அடிப்படை &amp; கருதுகோள்கள்</b><br>
       <p data-i18n="screeningBasis">AWS Terrarium / Copernicus GLO-30 உயரம், D8 ஓட்டச் சேர்க்கை, தேர்ந்த மழை அளவு, OSM தகவல் மற்றும் ஆரம்ப ஓட்டக் குணகத்தைப் பயன்படுத்திய மதிப்பீடு. இது கணக்கெடுப்பு, வடிவமைப்பு அல்லது நிதி மதிப்பீடு அல்ல.</p>
@@ -339,21 +334,6 @@
   </main>
 </section>
 
-<div id="loader" class="hidden" role="dialog" aria-modal="true" aria-labelledby="loadTitle">
-  <div class="load-card">
-    <div class="load-head">
-      <div class="load-spinner" aria-hidden="true"></div>
-      <div class="load-copy"><b id="loadTitle">Preparing your 3D NeerNilai catchment…</b><span id="loadSub">Connecting terrain, imagery, and map layers</span></div>
-    </div>
-    <ol class="load-steps" id="loadSteps">
-      <li class="load-step" data-step="0"><span class="step-icon">⏳</span><span>Reverse geocoding &amp; boundary extraction...</span></li>
-      <li class="load-step" data-step="1"><span class="step-icon">⏳</span><span>Fetching Copernicus / Terrarium DEM elevation raster...</span></li>
-      <li class="load-step" data-step="2"><span class="step-icon">⏳</span><span>Draping high-resolution satellite imagery...</span></li>
-      <li class="load-step" data-step="3"><span class="step-icon">⏳</span><span>Querying OSM Overpass (roads, buildings, water multipolygons)...</span></li>
-      <li class="load-step" data-step="4"><span class="step-icon">⏳</span><span>Building 3D extruded diorama &amp; particle physics engine...</span></li>
-    </ol>
-  </div>
-</div>
 <div id="toast"></div>
 <button type="button" id="assistantOpenBtn" class="assistant-launcher primary" aria-label="Voice and Field Advisor" title="Voice and Field Advisor"><span aria-hidden="true">🎙</span><span id="assistantOpenLabel" class="sr-only">Voice and Field Advisor</span></button>
 <section id="assistantPanel" class="panel assistant-panel hidden" aria-label="Voice and field advisor">
@@ -370,25 +350,10 @@
   </div>
   <p id="assistantAnswer" class="assistant-answer hidden" aria-live="polite"></p>
 </section>
-<div id="qrModal" class="overlay-modal hidden" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
-  <section class="panel overlay-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <h1 id="qrTitle" data-i18n="qrTitle">கள ஆய்வு QR சரிபார்ப்பு</h1>
-      <button type="button" id="qrCloseBtn" aria-label="Close QR panel">×</button>
-    </div>
-    <p id="qrHelp" class="sub">Scan to open the mobile ground-truthing record for this catchment.</p>
-    <div id="qrCanvas" aria-label="QR code for field verification"></div>
-    <a id="qrVerifyLink" href="#" target="_blank" rel="noopener"></a>
-    <pre id="qrPayload"></pre>
-    <p class="field-status" data-i18n="qrHostingNote">களத் தொலைபேசியில் திறக்க, இந்தப் பக்கம் இணையத்தில் வழங்கப்பட வேண்டும்; file:// இணைப்பு பகிர முடியாது.</p>
-  </section>
-</div>
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="./js/config-data.js"></script>
 <script src="./js/telemetry-api.js"></script>
 <script src="./js/hydrology-engine.js"></script>
@@ -396,5 +361,110 @@
 <script src="./js/map-2d.js"></script>
 <script src="./js/assistant-qr.js"></script>
 <script src="./js/export-report.js"></script>
+<script>
+  (function () {
+    var overlay = document.getElementById('landing-overlay');
+    var loader = document.getElementById('launch-loader');
+    var enterButton = document.getElementById('enterProjectBtn');
+    var loaderStatus = document.getElementById('launch-loader-status');
+    var loaderPercent = document.getElementById('launch-loader-percent');
+    var loaderTrack = loader.querySelector('[role="progressbar"]');
+    var loaderBar = document.getElementById('launch-progress-bar');
+    var progress = 0;
+    var stageProgress = 0;
+    var stageStatus = 'Extracting 256×256 Elevation Grid…';
+    var progressTimer = null;
+    var completionPending = false;
+    var launchStartedAt = 0;
+    var loaderFading = false;
+
+    function updateLoaderStage(percent, status) {
+      stageProgress = Math.max(stageProgress, Math.min(90, percent));
+      if (status) stageStatus = status;
+      if (!loader.classList.contains('hidden') && !completionPending) {
+        loaderStatus.textContent = stageStatus;
+      }
+    }
+
+    function drawProgress() {
+      var elapsedSeconds = (Date.now() - launchStartedAt) / 1000;
+      var timedProgress = Math.min(96, 8 + elapsedSeconds * 3.5);
+      var target = completionPending ? 100 : Math.max(stageProgress, timedProgress);
+      progress = Math.min(target, progress + Math.max(0.12, (target - progress) * 0.09));
+      if (completionPending && progress >= 99.5) progress = 100;
+      var displayedProgress = Math.floor(progress);
+      loaderPercent.textContent = displayedProgress + '%';
+      loaderTrack.setAttribute('aria-valuenow', String(displayedProgress));
+      loaderBar.style.width = displayedProgress + '%';
+
+      if (completionPending && progress === 100 && !loaderFading) {
+        loaderFading = true;
+        loaderStatus.textContent = '100% Ready';
+        window.setTimeout(function () {
+          loader.classList.add('is-fading');
+          window.setTimeout(function () {
+            loader.classList.add('hidden');
+            loader.classList.remove('is-fading');
+            loader.setAttribute('aria-hidden', 'true');
+            document.getElementById('stage3d').focus();
+          }, window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
+        }, 350);
+        window.clearInterval(progressTimer);
+      }
+    }
+
+    function startLaunchLoader() {
+      loader.classList.remove('hidden', 'is-fading');
+      loader.setAttribute('aria-hidden', 'false');
+      loaderStatus.setAttribute('role', 'status');
+      loaderStatus.textContent = stageStatus;
+      progress = 0;
+      stageProgress = 0;
+      completionPending = false;
+      loaderFading = false;
+      launchStartedAt = Date.now();
+      loaderPercent.textContent = '0%';
+      loaderTrack.setAttribute('aria-valuenow', '0');
+      loaderBar.style.width = '0%';
+      loader.focus();
+      window.clearInterval(progressTimer);
+      progressTimer = window.setInterval(drawProgress, 40);
+      drawProgress();
+    }
+
+    function completeLaunchLoader() {
+      completionPending = true;
+    }
+
+    function failLaunchLoader(error) {
+      window.clearInterval(progressTimer);
+      loaderStatus.textContent = '3D initialization failed: ' + (error && error.message ? error.message : 'returning to Watershed Selection.');
+      loaderStatus.setAttribute('role', 'alert');
+      loader.classList.add('is-fading');
+      window.setTimeout(function () {
+        loader.classList.add('hidden');
+        loader.classList.remove('is-fading');
+        loader.setAttribute('aria-hidden', 'true');
+        document.getElementById('stageMap').focus();
+      }, window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
+    }
+
+    window.updateLaunchLoaderStage = updateLoaderStage;
+    window.startLaunchLoader = startLaunchLoader;
+    window.completeLaunchLoader = completeLaunchLoader;
+    window.failLaunchLoader = failLaunchLoader;
+
+    enterButton.addEventListener('click', function () {
+      if (overlay.classList.contains('is-leaving')) return;
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.inert = true;
+      overlay.classList.add('is-leaving');
+      window.setTimeout(function () {
+        overlay.classList.add('hidden');
+        document.getElementById('stageMap').focus();
+      }, window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 550);
+    });
+  }());
+</script>
 </body>
 </html>
